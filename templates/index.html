@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Password Checker</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            display: flex; justify-content: center; align-items: center; 
+            height: 100vh; background-color: #0f0f1a; margin: 0; color: #fff;
+        }
+        .container { 
+            background: #1e1e2f; padding: 30px; border-radius: 12px; 
+            box-shadow: 0 8px 30px rgba(0,0,0,0.6); width: 400px; 
+        }
+        h2 { margin-top: 0; text-align: center; color: #e0e0e0; }
+        .input-group { position: relative; margin-bottom: 5px; }
+        
+        input[type="password"], input[type="text"] { 
+            width: 100%; padding: 12px 40px 12px 12px; 
+            background: #2a2a40; border: 2px solid #3a3a5a; 
+            border-radius: 6px; color: #fff; font-size: 16px; box-sizing: border-box;
+        }
+        input:focus { outline: none; border-color: #5c5cff; }
+        
+        .toggle-btn {
+            position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+            background: none; border: none; color: #aaa; cursor: pointer; font-size: 18px;
+        }
+        .char-count { font-size: 12px; color: #888; text-align: right; margin-bottom: 15px; }
+        
+        .strength-meter { 
+            height: 8px; background-color: #3a3a5a; border-radius: 4px; 
+            margin-bottom: 15px; overflow: hidden; 
+        }
+        .strength-meter-fill { 
+            height: 100%; width: 0; transition: all 0.4s ease; 
+        }
+        
+        .stats { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 10px; }
+        .status-text { font-weight: bold; }
+        .crack-time { color: #aaa; }
+        
+        ul { padding-left: 20px; font-size: 0.9em; color: #ccc; margin-bottom: 0; }
+        .entropy-badge {
+            display: inline-block; background: #3a3a5a; padding: 3px 8px; 
+            border-radius: 4px; font-size: 12px; margin-top: 15px; font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Advanced Security Check</h2>
+        
+        <div class="input-group">
+            <input type="password" id="password" placeholder="Enter password..." oninput="checkPassword()">
+            <button class="toggle-btn" onclick="toggleVisibility()" id="toggle-icon">👁️</button>
+        </div>
+        <div class="char-count"><span id="char-length">0</span> characters</div>
+        
+        <div class="strength-meter">
+            <div class="strength-meter-fill" id="meter-fill"></div>
+        </div>
+        
+        <div class="stats">
+            <span class="status-text" id="strength-text" style="color: #888;">No Password</span>
+            <span class="crack-time" id="crack-time">Time to crack: --</span>
+        </div>
+        
+        <ul id="feedback-list"></ul>
+        
+        <div class="entropy-badge" id="entropy-badge">Entropy: 0 bits</div>
+    </div>
+
+    <script>
+        function toggleVisibility() {
+            const input = document.getElementById("password");
+            const icon = document.getElementById("toggle-icon");
+            if (input.type === "password") {
+                input.type = "text";
+                icon.innerText = "🙈";
+            } else {
+                input.type = "password";
+                icon.innerText = "👁️";
+            }
+        }
+
+        async function checkPassword() {
+            const passwordInput = document.getElementById("password").value;
+            document.getElementById("char-length").innerText = passwordInput.length;
+
+            const meterFill = document.getElementById("meter-fill");
+            const strengthText = document.getElementById("strength-text");
+            const feedbackList = document.getElementById("feedback-list");
+            const crackTime = document.getElementById("crack-time");
+            const entropyBadge = document.getElementById("entropy-badge");
+
+            if (passwordInput.length === 0) {
+                meterFill.style.width = "0%";
+                strengthText.innerText = "No Password";
+                strengthText.style.color = "#888";
+                feedbackList.innerHTML = "";
+                crackTime.innerText = "Time to crack: --";
+                entropyBadge.innerText = "Entropy: 0 bits";
+                return;
+            }
+
+            const response = await fetch('/check', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: passwordInput })
+            });
+
+            const result = await response.json();
+
+            // Update UI
+            meterFill.style.width = result.width;
+            meterFill.style.backgroundColor = result.color;
+            strengthText.innerText = result.strength;
+            strengthText.style.color = result.color;
+            crackTime.innerText = `Time to crack: ${result.crack_time}`;
+            entropyBadge.innerText = `Entropy: ${result.entropy} bits`;
+
+            feedbackList.innerHTML = "";
+            result.feedback.forEach(item => {
+                const li = document.createElement("li");
+                li.innerText = item;
+                feedbackList.appendChild(li);
+            });
+        }
+    </script>
+
+</body>
+</html>
